@@ -46,7 +46,8 @@ const FOREIGN = true; // 외국인 전용 카지노: 국내에 사는 한국인�
 const at = '2026-12-30';
 const S = (id, tour, name, city, venue, region, cur, start, end, src, x = {}) => ({ id, tour, name, city, venue, region, cur, start, end, src, checked: at, events: [], ...x });
 const ept = (id, city, name, venue, cur, a, b) => S(id, 'EPT', name, city, venue, 'world', cur, a, b, 'pokerstarslive.com');
-const qpc = (id, name, a, b) => S(id, 'QPC', name, '하노이', 'Quads Hanoi Poker Club', 'world', 'VND', a, b, 'somuchpoker.com');
+// 이벤트가 발표되면 collect.mjs가 quadspoker.vn에서 채운다. 그 전에는 지난 시즌 일정을 참고로 연결한다(ref).
+const qpc = (id, name, a, b, x = { ref: 'qpc-winter-2026' }) => S(id, 'QPC', name, '하노이', 'Quads Hanoi Poker Club', 'world', 'VND', a, b, 'quadspoker.vn', x);
 
 export const manual = [
   S('hpt-7', 'HPT', 'HPT 7회', '서울', 'HW컨벤션센터', 'kr', 'KRW', '2027-01-28', '2027-01-31', 'hangamepokertour.com', { events: [
@@ -88,6 +89,7 @@ export const manual = [
     { name: 'WPT Prime Cambodia Championship', d: '2027-01-22', to: '2027-01-26', b: 1100, main: true }, { name: 'WPT Cambodia Championship', d: '2027-01-27', to: '2027-02-01', b: 3500, gtd: 1e6, main: true }] }),
   S('poker-dream-28', 'Poker Dream', '포커드림 28 겐팅', '겐팅', 'Genting Highlands', 'world', 'MYR', '2027-01-21', '2027-02-01', 'somuchpoker.com'),
   S('manila-super-series-25', 'MSS', '마닐라 슈퍼 시리즈 25', '마닐라', 'Okada Manila', 'world', 'PHP', '2027-01-22', '2027-01-31', 'somuchpoker.com'),
+  qpc('qpc-winter-2026', 'QPC 윈터 2026', '2026-12-12', '2026-12-23', {}),
   qpc('qpc-spring-2027', 'QPC 스프링', '2027-03-05', '2027-03-17'), qpc('qpc-summer-2027', 'QPC 서머', '2027-05-07', '2027-05-18'),
   qpc('qpc-autumn-2027', 'QPC 오텀', '2027-09-18', '2027-09-29'), qpc('qpc-winter-2027', 'QPC 윈터', '2027-12-12', '2027-12-23'),
   S('triton-one-jeju-2027', 'Triton', '트라이튼 원 제주', '제주', 'LES A 카지노', 'kr', 'USD', '2027-02-25', '2027-03-07', 'tritonpokerseries.com', { foreign: FOREIGN }),
@@ -104,9 +106,9 @@ export const manual = [
 // 자동으로 받는 대회: 이름·도시만 우리말로 정해 둔다.
 export const aptNames = {
   'apt-jeju-classic-south-korea-2027': { name: 'APT 제주 클래식', city: '제주', venue: 'LES A 카지노', region: 'kr', foreign: FOREIGN },
-  'apt-taipei-taiwan-2027': { name: 'APT 타이베이', city: '타이베이' },
+  'apt-taipei-taiwan-2027': { name: 'APT 타이베이', city: '타이베이', venue: 'Red Space' },
   'apt-incheon-south-korea-2027': { name: 'APT 인천', city: '인천', venue: '파라다이스시티', region: 'kr', foreign: FOREIGN },
   'apt-jeju-south-korea-2027': { name: 'APT 제주', city: '제주', venue: 'LES A 카지노', region: 'kr', foreign: FOREIGN },
-  'apt-championship-taiwan-2027': { name: 'APT 챔피언십 타이베이', city: '타이베이' },
+  'apt-championship-taiwan-2027': { name: 'APT 챔피언십 타이베이', city: '타이베이', venue: 'Red Space' },
 };
 export const aspt = [{ id: 'aspt-korea-2027', url: 'https://aspt.world/en/events/aspt-korea-2027/', tour: 'ASPT', name: 'ASPT 코리아', city: '인천', venue: '파라다이스시티', region: 'kr', cur: 'KRW', start: '2027-01-22', end: '2027-01-31', src: 'aspt.world', foreign: FOREIGN }];

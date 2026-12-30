@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { aptNames, aspt, manual } from './manual.mjs';
 import { check } from './check.mjs';
+import { place } from './places.mjs';
 
 const OUT = new URL('catalog.json', import.meta.url); const now = new Date(); const day = now.toLocaleDateString('sv-SE');
 const old = existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')) : { series: [], levels: [] };
@@ -57,9 +58,33 @@ async function asptOne({ url, ...s }) {
   return { ...s, checked: day, events };
 }
 
+/* ---------- QPC (quadspoker.vn) ---------- */
+const QPC = 'https://quadspoker.vn/ko/series';
+const ent = (s) => unesc(s.replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)));
+const chip = (t) => { const m = t.match(/^([\d.,]+)\s*([KM]?)$/i); return m ? Math.round(+m[1].replace(/,/g, '') * ({ K: 1e3, M: 1e6 }[m[2].toUpperCase()] || 1)) : 0; };
+const later = /\bday [2-9]|\bfinal\b/i; // 이어지는 날은 바이인을 새로 내지 않는다
+async function qpc(s) {
+  const html = await get(`${QPC}/${s.id}`); const cards = []; let d = '';
+  for (const m of html.matchAll(/<h2[^>]*>([\s\S]*?)<\/h2>|<div data-tour\s([\s\S]*?)>\s*<a [^>]*href="([^"]+)"[\s\S]*?<h3[^>]*>([\s\S]*?)<\/h3>/g)) {
+    if (m[1] !== undefined) { const x = ent(m[1]).match(/^(\d+)월 (\d+)일$/); if (x) d = `${s.start.slice(0, 4)}-${x[1].padStart(2, '0')}-${x[2].padStart(2, '0')}`; continue; }
+    const n = m[4].match(/#(\d+)\s*<\/span>/); cards.push({ n: n ? +n[1] : undefined, name: ent(m[4].replace(/<span[\s\S]*?<\/span>/, '')), d, b: +(m[2].match(/data-buyin="(\d+)"/)?.[1] || 0), url: new URL(m[3], QPC).href });
+  }
+  const events = await each(cards.filter((c) => c.d && c.name), async ({ url, b, ...c }) => {
+    const h = await get(url); const f = Object.fromEntries([...h.matchAll(/<dt[^>]*>([\s\S]*?)<\/dt>\s*<dd[^>]*>([\s\S]*?)<\/dd>/g)].map((m) => [ent(m[1]), m[2]]));
+    const t = ent(f['시작 시간'] || '').match(/^\d\d:\d\d$/)?.[0]; const reg = ent(f['등록 마감'] || '').match(/\d\d:\d\d/)?.[0]; const gtd = +(f.GTD?.match(/data-cur-amt="(\d+)"/)?.[1] || 0); const stack = chip(ent(f['시작 스택'] || ''));
+    const levels = [...h.matchAll(/<tr[^>]*data-lvl="[^"]*"[^>]*data-n="(\d+)"[^>]*>([\s\S]*?)<\/tr>/g)].map(([, n, r]) => { const x = ent(r.replace(/<\/td>/g, ' ')); const min = +(x.match(/(\d+)\s*분/)?.[1] || 0) || null; if (+n === 0) return [0, min]; const v = [...r.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((y) => ent(y[1])).at(-1).split('/').map((y) => chip(y.trim())); return [+n, min, v[0], v[1] || 0, v[2] || 0]; });
+    while (levels.at(-1)?.[0] === 0) levels.pop();
+    return { ...c, ...(t ? { t } : {}), ...(reg ? { reg } : {}), ...(b && !later.test(c.name) ? { b } : {}), ...(gtd ? { gtd } : {}), ...(stack ? { stack } : {}), ...(/^main event/i.test(c.name) ? { main: true } : {}), levels };
+  });
+  return { ...s, checked: day, events };
+}
+
 const list = nodes(await get(`${APT}/series/__data.json`, true)); const found = [];
 JSON.stringify(list, (k, v) => { if (v && typeof v === 'object' && v.slug && v.endDate >= day) found.push(v.slug); return v; });
 const jobs = [...[...new Set(found)].map((id) => [id, () => apt(id)]), ...aspt.map((a) => [a.id, () => asptOne(a)])];
+// QPC는 시즌 페이지가 열린 뒤에만 받는다. 끝난 시즌은 한 번 받은 것을 계속 쓴다.
+const open = new Set([...(await get(QPC).catch(() => '')).matchAll(/series\/(qpc-[a-z]+-\d{4})"/g)].map((m) => m[1]));
+for (const s of manual.filter((x) => x.tour === 'QPC')) if (old.series.find((x) => x.id === s.id)?.events.length ? s.end < day || open.has(s.id) : open.has(s.id)) jobs.push([s.id, async () => (s.end < day && old.series.find((x) => x.id === s.id)?.events.length ? inflate(old.series.find((x) => x.id === s.id)) : qpc(s))]);
 const inflate = (s) => ({ ...s, events: s.events.map(({ s: i, ...e }) => (i === undefined ? e : { ...e, levels: old.levels[i] })) });
 const got = []; let failed = 0;
 for (const [id, run] of jobs) {
@@ -74,7 +99,8 @@ const yearAgo = new Date(now - 365 * 864e5).toLocaleDateString('sv-SE'); const h
 got.push(...old.series.filter((s) => !have.has(s.id) && s.end < day && s.end >= yearAgo).map(inflate));
 // 같은 블라인드 표는 한 번만 담는다.
 const levels = []; const idx = new Map();
-const series = [...got, ...manual].sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : a.id < b.id ? -1 : 1)).map((s) => ({ ...s, events: s.events.map(({ levels: l, ...e }) => { if (!l?.length) return e; const k = JSON.stringify(l); if (!idx.has(k)) { idx.set(k, levels.length); levels.push(l); } return { ...e, s: idx.get(k) }; }) }));
+const done = new Set(got.map((s) => s.id));
+const series = [...got, ...manual.filter((s) => !done.has(s.id))].map((s) => ({ ...s, ...place(s) })).sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : a.id < b.id ? -1 : 1)).map((s) => ({ ...s, events: s.events.map(({ levels: l, ...e }) => { if (!l?.length) return e; const k = JSON.stringify(l); if (!idx.has(k)) { idx.set(k, levels.length); levels.push(l); } return { ...e, s: idx.get(k) }; }) }));
 const out = check({ v: 1, updated: now.toISOString(), series, levels });
 writeFileSync(OUT, JSON.stringify(out).replace(/(\{"id":)/g, '\n$1').replace('"levels":[', '\n"levels":[') + '\n');
 console.log(`catalog.json: 대회 ${series.length}개, 이벤트 ${series.reduce((n, s) => n + s.events.length, 0)}개, 블라인드 표 ${levels.length}종, ${(readFileSync(OUT).length / 1024).toFixed(0)}KB${failed ? `, 실패 ${failed}곳` : ''}`);

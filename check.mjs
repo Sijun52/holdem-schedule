@@ -13,6 +13,8 @@ export function check(c) {
   for (const s of c.series) {
     must(s && typeof s.id === 'string' && s.id && !ids.has(s.id) && typeof s.name === 'string' && s.name, `대회 ${s?.id}`); ids.add(s.id);
     must(isDate(s.start) && isDate(s.end) && s.start <= s.end && ['kr', 'world'].includes(s.region) && /^[A-Z]{3}$/.test(s.cur) && [s.tour, s.city, s.venue, s.src].every(okStr) && isDate(s.checked) && Array.isArray(s.events), `대회 ${s.id}`);
+    must(s.geo === undefined || (Array.isArray(s.geo) && s.geo.length === 2 && Math.abs(s.geo[0]) <= 90 && Math.abs(s.geo[1]) <= 180), `대회장 위치 ${s.id}`);
+    must(s.dest === undefined || (typeof s.dest.en === 'string' && s.dest.trip > 0 && (s.dest.air === undefined || (/^[A-Z]{3}$/.test(s.dest.air) && /^[a-z]{3}$/.test(s.dest.fly)))), `대회 도시 ${s.id}`);
     for (const e of s.events) must(e && typeof e.name === 'string' && e.name && isDate(e.d) && (e.to === undefined || (isDate(e.to) && e.to >= e.d)) && (e.t === undefined || isTime(e.t)) && (e.reg === undefined || isTime(e.reg)) && [e.b, e.gtd, e.stack, e.n, e.rl].every(okNum) && [e.bt, e.note, e.game, e.cur].every(okStr) && (e.s === undefined || !!c.levels[e.s]), `${s.id} ${e?.name}`);
   }
   return c;

@@ -1,0 +1,16 @@
+// 대회 도시와 대회장 위치. 앱의 항공·숙소 조회 주소를 만들 때 쓴다.
+// 좌표는 OpenStreetMap, trip은 트립닷컴 도시 번호(주소에 보이는 값), air는 가장 가까운 공항, fly는 트립닷컴 항공 도시 코드.
+export const cities = {
+  서울: { en: 'Seoul', trip: 274 }, 인천: { en: 'Incheon', trip: 410 }, 제주: { en: 'Jeju', trip: 737, air: 'CJU', fly: 'cju' },
+  하노이: { en: 'Hanoi', trip: 286, air: 'HAN', fly: 'han' }, 타이베이: { en: 'Taipei', trip: 617, air: 'TPE', fly: 'tpe' }, 마닐라: { en: 'Manila', trip: 364, air: 'MNL', fly: 'mnl' },
+  프놈펜: { en: 'Phnom Penh', trip: 303, air: 'KTI', fly: 'pnh' }, 겐팅: { en: 'Genting Highlands', trip: 64, air: 'KUL', fly: 'kul' }, 콜롬보: { en: 'Colombo', trip: 810, air: 'CMB', fly: 'cmb' },
+  파리: { en: 'Paris', trip: 192, air: 'CDG', fly: 'par' }, 몬테카를로: { en: 'Monte Carlo', trip: 61481, air: 'NCE', fly: 'nce' }, 바르셀로나: { en: 'Barcelona', trip: 40795, air: 'BCN', fly: 'bcn' },
+  몰타: { en: "St. Julian's", trip: 39120, air: 'MLA', fly: 'mla' }, 프라하: { en: 'Prague', trip: 1288, air: 'PRG', fly: 'prg' }, 부드바: { en: 'Budva', trip: 9411, air: 'TIV', fly: 'tiv' },
+};
+/** 대회장 이름 → [위도, 경도] */
+export const venues = {
+  'HW컨벤션센터': [37.5973, 126.9630], '뉴스톤아레나 강남': [37.4910, 127.0323], '구로 G스타디움': [37.4998, 126.8840], '메종 글래드 제주': [33.4861, 126.4869], 'LES A 카지노': [33.3064, 126.3157], '파라다이스시티': [37.4371, 126.4599],
+  'Quads Hanoi Poker Club': [21.0021, 105.8152], 'Center Point Poker Club': [21.0045, 105.8048], 'CTP Asia Poker Arena': [25.0517, 121.5370], 'Red Space': [25.0486, 121.5443], 'City of Dreams Sri Lanka': [6.9252, 79.8491], NagaWorld: [11.5558, 104.9369],
+  'Genting Highlands': [3.4248, 101.7945], 'Okada Manila': [14.5143, 120.9797], 'Maestral Resort': [42.2680, 18.8934], 'Le Palais des Congrès': [48.8792, 2.2833], 'Sporting Monte-Carlo': [43.7470, 7.4382], 'Casino Barcelona': [41.3871, 2.1966], 'Portomaso Casino': [35.9207, 14.4936], 'Hilton Prague': [50.0927, 14.4392],
+};
+export const place = (s) => ({ ...(cities[s.city] ? { dest: cities[s.city] } : {}), ...(venues[s.venue] ? { geo: venues[s.venue] } : {}) });
