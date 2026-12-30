@@ -2,6 +2,7 @@
 // 각 대회의 src는 숫자를 확인한 곳, checked는 확인한 날이다. 확인하지 못한 값은 적지 않는다(빈칸이 틀린 값보다 낫다).
 // 고친 뒤 `node collect.mjs`를 돌리면 catalog.json에 합쳐진다.
 import { dec } from './dec2026.mjs';
+import { early } from './early2027.mjs';
 
 /** '100/200' 또는 '100/200/200' 목록 → [레벨, 분, SB, BB, 앤티]. 'B15'는 15분 휴식, 'B'는 길이가 공개되지 않은 휴식. mins(레벨) → 분 */
 const table = (text, mins, from = 1) => { let lv = from; return text.trim().split(/\s+/).map((x) => { if (x[0] === 'B') return [0, +x.slice(1) || null]; const [sb, bb, ante = 0] = x.split('/').map(Number); const n = lv++; return [n, typeof mins === 'function' ? mins(n) : mins, sb, bb, ante]; }); };
@@ -54,6 +55,15 @@ const ept = (id, city, name, venue, cur, a, b, x) => S(id, 'EPT', name, city, ve
 // 이벤트가 발표되면 collect.mjs가 quadspoker.vn에서 채운다. 그 전에는 지난 시즌 일정을 참고로 연결한다(ref).
 const qpc = (id, name, a, b, x = { ref: 'qpc-winter-2026' }) => S(id, 'QPC', name, '하노이', 'Quads Hanoi Poker Club', 'world', 'VND', a, b, 'quadspoker.vn', x);
 
+/* ---------- APL 밀리언 시드니: 공개 일정의 주요 이벤트 ---------- */
+const syd = (name, a, z, b, x) => ({ name, d: `2027-${a}`, ...(z ? { to: `2027-${z}` } : {}), b, ...x }); const sydMain = (k, d, t, x) => ({ name: `APL Million Main Event ${k}`, d: `2027-${d}`, t, main: true, ...x });
+const apl27 = [
+  syd('Opening Event', '02-24', '02-28', 1150), syd('Genesis', '02-24', '02-27', 360), syd('Deep Freeze', '02-27', '02-28', 600), syd('Mystery Bounty', '02-28', '03-01', 1350),
+  ...[['02-28', '12:15'], ['03-07', '18:15'], ['03-10', '16:15'], ['03-11', '16:30'], ['03-12', '12:15'], ['03-12', '20:15']].map(([d, t], i) => sydMain(`Flight ${i + 1}${i === 5 ? ' Turbo' : ''}`, d, t, { rl: 10, b: 1500, stack: 30000, note: `레벨 ${i === 5 ? 20 : 40}분` })),
+  syd('Centurion', '03-01', '03-03', 2500, { stack: 100000 }), syd('Teams Event', '03-02', '', 600), syd('Mini-Main Event', '03-03', '03-07', 600), syd('PLO High Roller', '03-06', '03-07', 2500, { stack: 50000 }), syd('Monster Freeze', '03-07', '03-08', 1200),
+  syd('Jackstar Super High Roller', '03-08', '03-11', 1500, { stack: 80000 }), syd('Big Bounty', '03-09', '03-10', 600), syd('Ladies Event', '03-11', '', 460), sydMain('Day 2', '03-13', '12:15'), sydMain('Day 3', '03-14', '12:15'),
+  syd('$5K Shot Clock Challenge', '03-14', '03-15', 5000, { stack: 80000 }), sydMain('Final Table', '03-15', '11:30'), syd('Monster Stack', '03-15', '', 460)];
+
 export const manual = [
   /* 2026년 12월에 열린 대회 */
   S('runner-one-1', '러너원', '러너원 포커 시리즈 R1', '서울', '구로 G스타디움', 'kr', 'KRW', '2026-12-05', '2026-12-13', 'runnerpoker.com', { events: r1one }),
@@ -99,26 +109,34 @@ export const manual = [
   S('aps-vietnam-2', 'APS', 'APS 베트남 시즌2 (CPM 시즌5)', '하노이', 'Center Point Poker Club', 'world', 'VND', '2027-01-03', '2027-01-14', 'apokerseries.com'),
   S('runner-one-2', '러너원', '러너원 포커 시리즈 시즌2', '서울', '구로 G스타디움', 'kr', 'KRW', '2027-02-25', '2027-03-07', 'runnerpoker.com', { events: r1 }),
   S('supercup-jeju-8', '슈퍼컵', '슈퍼컵 제주 8회', '제주', '메종 글래드 제주', 'kr', 'KRW', '2027-01-10', '2027-01-17', 'pokerwv.com'),
-  S('kpc-2027-01', 'KPC', 'KPC 포커 시리즈 제주', '제주', 'LES A 카지노', 'kr', 'KRW', '2027-01-02', '2027-01-13', 'pokernews.com', { part: true, foreign: FOREIGN, events: [
-    { n: 1, name: 'Kickoff Freeroll', d: '2027-01-02', t: '11:00', reg: '12:45', bt: '무료', stack: 8000, note: '레벨 15분' },
-    { n: 2, name: 'Opening Event Day 1A', d: '2027-01-02', t: '12:00', b: 9e5, gtd: 1e8 },
-    { n: 3, name: 'Single Day High Roller', d: '2027-01-02', t: '14:00', b: 2e6 },
-    { n: 2, name: 'Opening Event Day 1B', d: '2027-01-02', t: '16:40', b: 9e5, gtd: 1e8 },
-    { n: 7, name: 'Mystery Bounty', d: '2027-01-03', to: '2027-01-05', b: 1.1e6, gtd: 1.5e8 },
-    { n: 17, name: 'KPC Main Event', d: '2027-01-05', to: '2027-01-10', b: 1.5e6, gtd: 6.8e8, main: true },
-    { n: 19, name: 'High Roller', d: '2027-01-05', to: '2027-01-06', b: 5e6, gtd: 2e8 },
-    { n: 26, name: 'High Roller', d: '2027-01-06', to: '2027-01-08', b: 8e6, gtd: 3e8 },
-    { n: 44, name: 'Mini Main Event', d: '2027-01-09', to: '2027-01-11', b: 9e5, gtd: 1e8 },
-    { name: "King's Main Event", d: '2027-01-09', to: '2027-01-12', b: 15000, cur: 'USD', main: true },
-    { n: 53, name: 'Jeju Cup Monster Stack Closer', d: '2027-01-11', to: '2027-01-13', b: 1.5e6, gtd: 1.5e8 },
-  ] }),
-  S('wpt-prime-taiwan-2027', 'WPT', 'WPT 프라임 타이완', '타이베이', 'CTP Asia Poker Arena', 'world', 'TWD', '2027-01-02', '2027-01-11', 'somuchpoker.com', { part: true, events: [
-    { name: 'Super High Roller', d: '2027-01-07', b: 120000 }, { name: 'WPT Prime Championship', d: '2027-01-07', to: '2027-01-11', b: 35000, gtd: 3e7, main: true }] }),
+  S('kpc-2027-01', 'KPC', 'KPC 포커 시리즈 제주', '제주', 'LES A 카지노', 'kr', 'KRW', '2027-01-02', '2027-01-13', 'somuchpoker.com', { foreign: FOREIGN, events: early.kpc }),
+  S('wpt-prime-taiwan-2027', 'WPT', 'WPT 프라임 타이완', '타이베이', 'CTP Asia Poker Arena', 'world', 'TWD', '2027-01-02', '2027-01-11', 'somuchpoker.com', { events: early.wptw }),
   S('poker-dream-27', 'Poker Dream', '포커드림 27 콜롬보', '콜롬보', 'City of Dreams Sri Lanka', 'world', 'USD', '2027-01-11', '2027-01-17', 'somuchpoker.com', { part: true, events: [{ name: 'Main Event', d: '2027-01-14', to: '2027-01-17', b: 800, gtd: 500000, main: true }] }),
   S('wpt-cambodia-2027', 'WPT', 'WPT 캄보디아', '프놈펜', 'NagaWorld', 'world', 'USD', '2027-01-12', '2027-02-02', 'somuchpoker.com', { part: true, events: [
-    { name: 'WPT Prime Cambodia Championship', d: '2027-01-22', to: '2027-01-26', b: 1100, main: true }, { name: 'WPT Cambodia Championship', d: '2027-01-27', to: '2027-02-01', b: 3500, gtd: 1e6, main: true }] }),
+    { name: 'WPT Prime Cambodia Championship', d: '2027-01-22', to: '2027-01-26', b: 1100, gtd: 5e5, main: true }, { name: 'WPT Cambodia Championship', d: '2027-01-27', to: '2027-02-01', b: 3500, gtd: 1e6, main: true }] }),
   S('poker-dream-28', 'Poker Dream', '포커드림 28 겐팅', '겐팅', 'Genting Highlands', 'world', 'MYR', '2027-01-21', '2027-02-01', 'somuchpoker.com'),
-  S('manila-super-series-25', 'MSS', '마닐라 슈퍼 시리즈 25', '마닐라', 'Okada Manila', 'world', 'PHP', '2027-01-22', '2027-01-31', 'somuchpoker.com'),
+  S('manila-super-series-25', 'MSS', '마닐라 슈퍼 시리즈 25', '마닐라', 'Okada Manila', 'world', 'PHP', '2027-01-22', '2027-01-31', 'pokerstarslivemanila.com', { events: early.mss }),
+  /* 블러프앤캐치(bluffcatch.com) 일정에서 찾은 대회. 이벤트는 주최사나 매체 일정표에서 확인한 것만 적었다. */
+  S('trident-alpha-1', 'Trident', '트라이던트 포커 시리즈 α', '싱가포르', 'World Legacy 크루즈', 'world', 'SGD', '2026-12-04', '2026-12-06', 'bluffcatch.com'),
+  S('wwp-1st-2027', 'WWP', 'WWP 1주년 스페셜', '타이베이', 'Win Win Poker', 'world', 'TWD', '2027-01-06', '2027-01-10', 'somuchpoker.com', { events: early.wwp }),
+  S('tmt-21', 'TMT', '타이완 밀리언스 21회', '타이베이', 'Red Space', 'world', 'TWD', '2027-01-13', '2027-02-01', 'somuchpoker.com', { events: early.tmt }),
+  S('poker-dream-29', 'Poker Dream', '포커드림 29 타이완', '타이베이', 'Win Win Poker', 'world', 'TWD', '2027-02-19', '2027-03-01', 'bluffcatch.com'),
+  S('manila-megastack-26', 'PokerStars', '마닐라 메가스택 26', '마닐라', 'Okada Manila', 'world', 'PHP', '2027-02-22', '2027-03-07', 'pokerstarslivemanila.com', { events: early.mm26 }),
+  S('apl-million-sydney-2027', 'APL 호주', 'APL 밀리언 시드니', '시드니', 'The Star Sydney', 'world', 'AUD', '2027-02-24', '2027-03-15', 'australianpokerschedule.com.au', { part: true, events: apl27 }),
+  S('wpt-lapc-2027', 'WPT', 'WPT LAPC 챔피언십', '로스앤젤레스', 'Commerce Casino', 'world', 'USD', '2027-02-26', '2027-03-03', 'worldpokertour.com', { part: true, events: [{ name: 'WPT LAPC Championship', d: '2027-02-26', to: '2027-03-03', b: 10000, main: true }] }),
+  S('rdpt-taiwan-2027', 'RDPT', 'RDPT 타이완', '타이베이', 'CTP Asia Poker Arena', 'world', 'TWD', '2027-02-27', '2027-03-07', 'somuchpoker.com', { events: early.rdpt }),
+  S('rpt-paladin-2027', 'RPT', 'RPT 팔라딘', '하노이', 'Royal Poker Club', 'world', 'VND', '2027-03-17', '2027-03-28', 'bluffcatch.com'),
+  S('jopt-osaka-2027-01', 'JOPT', 'JOPT 오사카 #01', '오사카', 'Dojima River Forum', 'world', 'JPY', '2027-03-18', '2027-03-22', 'bluffcatch.com'),
+  S('ps-manila-special-2027', 'PokerStars', '마닐라 스페셜', '마닐라', 'Okada Manila', 'world', 'PHP', '2027-03-29', '2027-04-04', 'bluffcatch.com'),
+  S('hsop-grinder-2027', 'HSOP', 'HSOP 그라인더 시리즈', '하노이', 'Grand Plaza Hanoi', 'world', 'VND', '2027-03-31', '2027-04-11', 'bluffcatch.com'),
+  S('appt-korea-2027', 'APPT', 'APPT 코리아', '장소 미정', '', 'kr', 'KRW', '2027-04-01', '2027-04-12', 'bluffcatch.com'),
+  S('aussie-millions-2027', 'Aussie Millions', '오지 밀리언스', '멜버른', 'Crown Melbourne', 'world', 'AUD', '2027-04-08', '2027-04-24', 'crownmelbourne.com.au', { part: true, events: [{ name: 'Main Event', d: '2027-04-18', to: '2027-04-24', b: 10600, main: true }] }),
+  S('okada-millions-2027', 'PokerStars', '오카다 마닐라 밀리언스', '마닐라', 'Okada Manila', 'world', 'PHP', '2027-04-26', '2027-05-09', 'pokerstarslivemanila.com'),
+  S('sydney-champs-2027', 'Star Poker', '시드니 챔프스', '시드니', 'The Star Sydney', 'world', 'AUD', '2027-05-05', '2027-05-18', 'bluffcatch.com'),
+  S('rpt-marshal-2027', 'RPT', 'RPT 마셜', '하노이', 'Royal Poker Club', 'world', 'VND', '2027-06-02', '2027-06-13', 'bluffcatch.com'),
+  S('appt-manila-2027', 'APPT', 'APPT 마닐라', '마닐라', 'Okada Manila', 'world', 'PHP', '2027-07-26', '2027-08-09', 'bluffcatch.com'),
+  S('rpt-regent-2027', 'RPT', 'RPT 리젠트', '하노이', 'Royal Poker Club', 'world', 'VND', '2027-09-04', '2027-09-15', 'bluffcatch.com'),
+  S('rpt-emperor-2027', 'RPT', 'RPT 엠퍼러', '하노이', 'Royal Poker Club', 'world', 'VND', '2027-11-30', '2027-12-11', 'bluffcatch.com'),
   qpc('qpc-winter-2026', 'QPC 윈터 2026', '2026-12-12', '2026-12-23', {}),
   qpc('qpc-spring-2027', 'QPC 스프링', '2027-03-05', '2027-03-17'), qpc('qpc-summer-2027', 'QPC 서머', '2027-05-07', '2027-05-18'),
   qpc('qpc-autumn-2027', 'QPC 오텀', '2027-09-18', '2027-09-29'), qpc('qpc-winter-2027', 'QPC 윈터', '2027-12-12', '2027-12-23'),
