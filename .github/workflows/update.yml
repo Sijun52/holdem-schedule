@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [manual.mjs, collect.mjs, check.mjs, places.mjs]
+    paths: [manual.mjs, collect.mjs, check.mjs, places.mjs, dec2026.mjs]
 permissions:
   contents: write
 concurrency:

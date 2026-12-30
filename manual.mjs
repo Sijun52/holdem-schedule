@@ -1,6 +1,7 @@
 // 손으로 옮긴 대회. 주최사 페이지에서 자동으로 받을 수 없는 것만 여기 둔다.
 // 각 대회의 src는 숫자를 확인한 곳, checked는 확인한 날이다. 확인하지 못한 값은 적지 않는다(빈칸이 틀린 값보다 낫다).
 // 고친 뒤 `node collect.mjs`를 돌리면 catalog.json에 합쳐진다.
+import { dec } from './dec2026.mjs';
 
 /** '100/200' 또는 '100/200/200' 목록 → [레벨, 분, SB, BB, 앤티]. 'B15'는 15분 휴식, 'B'는 길이가 공개되지 않은 휴식. mins(레벨) → 분 */
 const table = (text, mins, from = 1) => { let lv = from; return text.trim().split(/\s+/).map((x) => { if (x[0] === 'B') return [0, +x.slice(1) || null]; const [sb, bb, ante = 0] = x.split('/').map(Number); const n = lv++; return [n, typeof mins === 'function' ? mins(n) : mins, sb, bb, ante]; }); };
@@ -42,14 +43,43 @@ const r1 = [['02-25', '17:00 오프너'], ['02-26', '12:00 8맥스 프리즈아�
   ['03-06', '12:00 메인 이벤트 DAY 1E', '15:00 싱글데이 하이롤러 II', '19:30 레이트 나이트 터보'], ['03-07', '12:00 메인 이벤트 파이널 데이', '13:00 딥스택 클로저']]
   .flatMap(([d, ...a]) => a.map((x) => ({ name: x.slice(6), d: `2027-${d}`, t: x.slice(0, 5), main: x.includes('메인') })));
 
+/* ---------- 러너원 시즌1: 공식 일정표 이미지 ---------- */
+const r1one = [['05', '11:00', 'A'], ['06', '11:00', 'B'], ['11', '11:00', 'C'], ['11', '18:00', 'D'], ['12', '11:00', 'E'], ['12', '18:00', 'F']].map(([d, t, x]) => { const turbo = t === '18:00'; return { n: 1, name: `메인 이벤트 DAY 1${x}${turbo ? ' (터보)' : ''}`, d: `2026-12-${d}`, t, reg: turbo ? '21:50' : '17:00', bt: '티켓 10장', gtd: 1e9, stack: 35000, main: true, note: `레벨 ${turbo ? 20 : 30}분` }; })
+  .concat([{ n: 1, name: '메인 이벤트 DAY 2 · 파이널', d: '2026-12-13', t: '11:00', gtd: 1e9, main: true, note: '레벨 40분, 파이널 테이블 50분' }, { name: '딥스택 클로저', d: '2026-12-13', t: '13:00', reg: '18:00', bt: '티켓 5장', gtd: 1e8, stack: 40000, note: '레벨 25분' }]);
+
 const FOREIGN = true; // 외국인 전용 카지노: 국내에 사는 한국인은 들어갈 수 없다
 const at = '2026-12-30';
 const S = (id, tour, name, city, venue, region, cur, start, end, src, x = {}) => ({ id, tour, name, city, venue, region, cur, start, end, src, checked: at, events: [], ...x });
-const ept = (id, city, name, venue, cur, a, b) => S(id, 'EPT', name, city, venue, 'world', cur, a, b, 'pokerstarslive.com');
+const ept = (id, city, name, venue, cur, a, b, x) => S(id, 'EPT', name, city, venue, 'world', cur, a, b, 'pokerstarslive.com', x);
 // 이벤트가 발표되면 collect.mjs가 quadspoker.vn에서 채운다. 그 전에는 지난 시즌 일정을 참고로 연결한다(ref).
 const qpc = (id, name, a, b, x = { ref: 'qpc-winter-2026' }) => S(id, 'QPC', name, '하노이', 'Quads Hanoi Poker Club', 'world', 'VND', a, b, 'quadspoker.vn', x);
 
 export const manual = [
+  /* 2026년 12월에 열린 대회 */
+  S('runner-one-1', '러너원', '러너원 포커 시리즈 R1', '서울', '구로 G스타디움', 'kr', 'KRW', '2026-12-05', '2026-12-13', 'runnerpoker.com', { events: r1one }),
+  S('holdem-masters-9', 'WPL', '홀덤 마스터스 9회', '서울', '야자수 서울센터', 'kr', 'KRW', '2026-10-02', '2026-12-13', 'holdemgo.com', { part: true, events: [
+    { name: 'WPL 메인 DAY 2-A', d: '2026-11-15', bt: '초대권', gtd: 2e9, main: true }, { name: '미니 메인 DAY 2 · 파이널', d: '2026-12-11', bt: '초대권', gtd: 4e8 }, { name: 'WPL 메인 DAY 2-B', d: '2026-12-12', bt: '초대권', gtd: 2e9, main: true }, { name: 'WPL 메인 DAY 3 · 파이널', d: '2026-12-13', bt: '초대권', gtd: 2e9, main: true }] }),
+  S('pfgt-cl-2026', 'PFGT', 'PFGT 피망 챔피언스 리그', '시흥', 'KIMS 거북섬', 'kr', 'KRW', '2026-09-20', '2026-12-28', 'holdemguidebook.com', { part: true, events: [
+    ...['13', '23', '24', '25'].map((d) => ({ name: '메인 이벤트 DAY 1', d: `2026-12-${d}`, bt: '참가권', gtd: 1.1e9, main: true })), { name: '메인 이벤트 DAY 2 · 파이널', d: '2026-12-26', to: '2026-12-28', gtd: 1.1e9, main: true }] }),
+  S('holdem-masters-10', 'WPL', '홀덤 마스터스 10회', '서울', '야자수 서울센터', 'kr', 'KRW', '2026-12-07', '2027-01-03', 'holdemgo.com', { part: true, events: [
+    { name: 'WPL 메인 이벤트 DAY 1', d: '2026-12-20', to: '2027-01-02', bt: '초대권', main: true }, { name: 'WPL 메인 이벤트 DAY 2 · 파이널', d: '2027-01-03', t: '11:00', bt: '초대권', main: true }] }),
+  S('lapt-2026-12', 'LAPT', 'LES A 포커 투어', '제주', 'LES A 카지노', 'kr', 'KRW', '2026-12-06', '2026-12-12', 'somuchpoker.com', { foreign: FOREIGN, events: dec.lapt }),
+  S('ajpc-incheon-2026-12', 'AJPC', 'AJPC 사무라이 서킷 인천', '인천', '파라다이스시티', 'kr', 'KRW', '2026-12-04', '2026-12-13', 'somuchpoker.com', { part: true, foreign: FOREIGN, events: dec.ajpc }),
+  S('kpc-2026-12', 'KPC', 'KPC 포커 시리즈 12월', '제주', 'LES A 카지노', 'kr', 'KRW', '2026-12-01', '2026-12-10', 'holdemgo.com', { foreign: FOREIGN }),
+  S('rpt-grand-final-2026', 'RPT', 'RPT 그랜드 파이널', '하노이', 'Royal Poker Club', 'world', 'VND', '2026-11-30', '2026-12-11', 'somuchpoker.com', { part: true, events: dec.rpt }),
+  S('grand-hanoi-2026', 'GP', '그랜드 하노이 포커컵', '하노이', 'Grand Poker', 'world', 'VND', '2026-12-24', '2026-12-30', 'holdemgo.com'),
+  S('manila-megastack-25', 'PokerStars', '마닐라 메가스택 25', '마닐라', 'Okada Manila', 'world', 'PHP', '2026-11-26', '2026-12-07', 'somuchpoker.com', { part: true, events: dec.mm25 }),
+  S('manila-december-2026', 'PokerStars', '마닐라 12월 스페셜', '마닐라', 'Okada Manila', 'world', 'PHP', '2026-12-08', '2026-12-21', 'holdemgo.com', { part: true, events: [
+    { name: '메인 이벤트 (1주차)', d: '2026-12-11', to: '2026-12-13', b: 2000, gtd: 5e5, main: true }, { name: '메인 이벤트 (2주차)', d: '2026-12-18', to: '2026-12-20', b: 2000, gtd: 5e5, main: true }] }),
+  S('wwp-6', 'WWP', 'WWP 시리즈 6', '타이베이', 'Win Win Poker', 'world', 'TWD', '2026-12-03', '2026-12-13', 'holdemgo.com', { part: true, events: [{ name: '메인 이벤트', d: '2026-12-06', to: '2026-12-13', b: 6000, gtd: 1e7, main: true }] }),
+  S('ola-taipei-2026', 'OLA', 'OLA 포커 투어 타이베이', '타이베이', 'CTP Asia Poker Arena', 'world', 'TWD', '2026-12-16', '2026-12-21', 'somuchpoker.com', { part: true, events: dec.ola }),
+  S('jopt-tokyo-2027-01', 'JOPT', 'JOPT 도쿄 #01', '도쿄', 'Belle Salle Takadanobaba', 'world', 'JPY', '2026-12-24', '2027-01-03', 'pubfelt.com', { part: true, events: [
+    { name: '메인 이벤트 한국 DAY 1 (구로 G스타디움)', d: '2026-12-20', main: true }, { name: '메인 이벤트 DAY 2', d: '2027-01-02', main: true }, { name: '메인 이벤트 파이널', d: '2027-01-03', main: true }] }),
+  S('cpg-masters-2026', 'CPG', 'CPG 마스터스', '싼야', 'JW Marriott Sanya Dadonghai Bay', 'world', 'CNY', '2026-12-18', '2026-12-24', 'somuchpoker.com', { part: true, events: [{ name: '메인 이벤트 DAY 1', d: '2026-12-19', to: '2026-12-20', main: true }] }),
+  ept('ept-prague-2026', '프라하', 'EPT 프라하 2026', 'Hilton Prague', 'EUR', '2026-12-02', '2026-12-13', { part: true, events: dec.ept, src: 'somuchpoker.com' }),
+  S('wsop-paradise-2026', 'WSOP', 'WSOP 파라다이스', '나소', 'Baha Mar', 'world', 'USD', '2026-12-02', '2026-12-17', 'somuchpoker.com', { part: true, events: dec.wsop }),
+  S('wpt-world-2026', 'WPT', 'WPT 월드 챔피언십', '라스베이거스', 'Wynn Las Vegas', 'world', 'USD', '2026-11-27', '2026-12-21', 'somuchpoker.com', { part: true, events: dec.wpt }),
+  /* 2027년 */
   S('hpt-7', 'HPT', 'HPT 7회', '서울', 'HW컨벤션센터', 'kr', 'KRW', '2027-01-28', '2027-01-31', 'hangamepokertour.com', { events: [
     ...hptDay('2027-01-28', 'A', 'B'), ...hptDay('2027-01-29', 'C', 'D'), ...hptDay('2027-01-30', 'E', 'F'),
     { n: 1, name: '메인 이벤트 DAY 2 · 파이널', d: '2027-01-31', t: '10:30', gtd: 1.7e9, main: true, note: 'DAY 1이 끝난 레벨부터 이어서 진행합니다. 레벨 40분, 파이널 테이블 50분, 헤즈업 25분.' },
@@ -111,4 +141,10 @@ export const aptNames = {
   'apt-jeju-south-korea-2027': { name: 'APT 제주', city: '제주', venue: 'LES A 카지노', region: 'kr', foreign: FOREIGN },
   'apt-championship-taiwan-2027': { name: 'APT 챔피언십 타이베이', city: '타이베이', venue: 'Red Space' },
 };
+// APL: no는 acepokerleague.com의 시리즈 번호. 이벤트가 발표되면 수집기가 채운다.
+const apl = (id, no, name, city, region, cur, a, b, venue = '') => ({ no, ...S(id, 'APL', name, city, venue, region, cur, a, b, 'acepokerleague.com') });
+export const apls = [
+  apl('apl-winter-2026', 32, 'APL 윈터 게임즈', '서울', 'kr', 'KRW', '2026-12-23', '2026-12-27', '세종대학교 광개토관'),
+  apl('apl-seoul-2027-1', 33, 'APL 서울 서킷 Ⅰ', '서울', 'kr', 'KRW', '2027-01-22', '2027-01-24'), apl('apl-osaka-2027', 34, 'APL 오사카', '오사카', 'world', 'JPY', '2027-02-19', '2027-02-23'),
+];
 export const aspt = [{ id: 'aspt-korea-2027', url: 'https://aspt.world/en/events/aspt-korea-2027/', tour: 'ASPT', name: 'ASPT 코리아', city: '인천', venue: '파라다이스시티', region: 'kr', cur: 'KRW', start: '2027-01-22', end: '2027-01-31', src: 'aspt.world', foreign: FOREIGN }];

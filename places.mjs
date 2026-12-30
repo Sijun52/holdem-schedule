@@ -6,9 +6,12 @@ export const cities = {
   프놈펜: { en: 'Phnom Penh', trip: 303, air: 'KTI', fly: 'pnh' }, 겐팅: { en: 'Genting Highlands', trip: 64, air: 'KUL', fly: 'kul' }, 콜롬보: { en: 'Colombo', trip: 810, air: 'CMB', fly: 'cmb' },
   파리: { en: 'Paris', trip: 192, air: 'CDG', fly: 'par' }, 몬테카를로: { en: 'Monte Carlo', trip: 61481, air: 'NCE', fly: 'nce' }, 바르셀로나: { en: 'Barcelona', trip: 40795, air: 'BCN', fly: 'bcn' },
   몰타: { en: "St. Julian's", trip: 39120, air: 'MLA', fly: 'mla' }, 프라하: { en: 'Prague', trip: 1288, air: 'PRG', fly: 'prg' }, 부드바: { en: 'Budva', trip: 9411, air: 'TIV', fly: 'tiv' },
+  도쿄: { en: 'Tokyo', trip: 228, air: 'HND', fly: 'tyo' }, 오사카: { en: 'Osaka', trip: 219, air: 'KIX', fly: 'osa' }, 라스베이거스: { en: 'Las Vegas', trip: 26282, air: 'LAS', fly: 'las' }, 싼야: { en: 'Sanya', trip: 43, air: 'SYX', fly: 'syx' },
 };
 /** 대회장 이름 → [위도, 경도] */
 export const venues = {
+  '세종대학교 광개토관': [37.5508, 127.0746], '야자수 서울센터': [37.5343, 127.0765], 'KIMS 거북섬': [37.3214, 126.6791], 'JW Marriott Sanya Dadonghai Bay': [18.2177, 109.5092],
+  'Wynn Las Vegas': [36.1266, -115.1655], 'Baha Mar': [25.0717, -77.3985], 'Grand Poker': [21.0074, 105.7969], 'Belle Salle Takadanobaba': [35.7085, 139.7030],
   'HW컨벤션센터': [37.5973, 126.9630], '뉴스톤아레나 강남': [37.4910, 127.0323], '구로 G스타디움': [37.4998, 126.8840], '메종 글래드 제주': [33.4861, 126.4869], 'LES A 카지노': [33.3064, 126.3157], '파라다이스시티': [37.4371, 126.4599],
   'Quads Hanoi Poker Club': [21.0021, 105.8152], 'Center Point Poker Club': [21.0045, 105.8048], 'CTP Asia Poker Arena': [25.0517, 121.5370], 'Red Space': [25.0486, 121.5443], 'City of Dreams Sri Lanka': [6.9252, 79.8491], NagaWorld: [11.5558, 104.9369],
   'Genting Highlands': [3.4248, 101.7945], 'Okada Manila': [14.5143, 120.9797], 'Maestral Resort': [42.2680, 18.8934], 'Le Palais des Congrès': [48.8792, 2.2833], 'Sporting Monte-Carlo': [43.7470, 7.4382], 'Casino Barcelona': [41.3871, 2.1966], 'Portomaso Casino': [35.9207, 14.4936], 'Hilton Prague': [50.0927, 14.4392],

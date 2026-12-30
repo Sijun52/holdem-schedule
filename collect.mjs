@@ -1,9 +1,9 @@
 // 대회 일정과 블라인드 스트럭처를 모아 catalog.json을 만든다: node collect.mjs
-// APT와 ASPT는 주최사 공개 페이지에서 받고, 나머지는 manual.mjs의 값을 쓴다.
+// APT, ASPT, QPC, APL은 주최사 공개 페이지에서 받고, 나머지는 manual.mjs의 값을 쓴다.
 // 한 곳이 실패하면 그 대회는 지난번 값을 그대로 둔다. 상대 서버에 부담을 주지 않게 두 개씩, 쉬어 가며 받는다.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { aptNames, aspt, manual } from './manual.mjs';
+import { apls, aptNames, aspt, manual } from './manual.mjs';
 import { check } from './check.mjs';
 import { place } from './places.mjs';
 
@@ -79,6 +79,23 @@ async function qpc(s) {
   return { ...s, checked: day, events };
 }
 
+/* ---------- APL (acepokerleague.com) ---------- */
+const APL = 'https://acepokerleague.com'; const MON = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+async function apl({ no, ...s }) {
+  const html = await get(`${APL}/event/?series_id=${no}`); const when = (t) => { const m = t.match(/(\w{3}) (\d+), (\d\d:\d\d)/); return m && { d: `${s.start.slice(0, 4)}-${String(MON.indexOf(m[1]) + 1).padStart(2, '0')}-${m[2].padStart(2, '0')}`, t: m[3] }; };
+  const cards = [...html.matchAll(/event-detail\?event_id=(\d+)" class="event-link">([\s\S]*?)<\/a>/g)].map(([, id, h]) => { const name = unesc(h.match(/<h4[^>]*>([\s\S]*?)<\/h4>/)?.[1] || ''); const x = unesc(h.replace(/<h4[\s\S]*?<\/h4>/, ' ').replace(/</g, ' <')); return { id, n: +(name.match(/^#(\d+) /)?.[1] || 0), name: name.replace(/^#\S+ /, '').replace(/^APL SEOUL /, '').replace(/ Sponsored by .*$/, ''), at: when(x.match(/Start Time:\s*(\w{3} \d+, \d\d:\d\d)/)?.[1] || ''), tk: +(x.match(/Buy-In:\s*(\d+) Tickets?/)?.[1] || 0), gtd: +(x.match(/Prize:\s*([\d,]+)/)?.[1].replace(/,/g, '') || 0) }; });
+  // 번호가 없는 새틀라이트와 단체전은 뺀다.
+  const events = await each(cards.filter((c) => c.n && c.at), async ({ id, at, tk, gtd, ...c }) => {
+    const x = unesc((await get(`${APL}/event-detail?event_id=${id}`)).replace(/</g, ' <')); const h = await get(`${APL}/event-blind/?event_id=${id}`);
+    const reg = when(x.match(/Late Reg:\s*(\w{3} \d+, \d\d:\d\d)/)?.[1] || ''); const rl = +(x.match(/Late Reg Level\s*(\d+)/)?.[1] || 0); const stack = +(x.match(/Starting Stack\s*([\d,]+)/)?.[1].replace(/,/g, '') || 0); const day2 = later.test(c.name);
+    const levels = [...h.matchAll(/<tr([^>]*)>([\s\S]*?)<\/tr>/g)].flatMap(([, a, r]) => { const lv = +(a.match(/data-level="(\d+)"/)?.[1] || 0); const v = [...r.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((y) => unesc(y[1])); const num = (t) => +t.replace(/,/g, '');
+      if (lv && v.length === 4) { const [sb, bb] = v[1].split('/').map((t) => num(t.trim())); return [[lv, parseInt(v[3], 10) || null, sb, bb, num(v[2]) || 0]]; } const b = v.join(' ').match(/break\s*(\d+)?/i); return b ? [[0, +b[1] || null]] : []; });
+    while (levels.at(-1)?.[0] === 0) levels.pop();
+    return { ...c, ...at, ...(!day2 && reg?.d === at.d ? { reg: reg.t } : {}), ...(!day2 && rl ? { rl } : {}), ...(!day2 && tk ? { bt: `티켓 ${tk}장` } : {}), ...(gtd ? { gtd } : {}), ...(!day2 && stack ? { stack } : {}), ...(/^main event/i.test(c.name) ? { main: true } : {}), levels };
+  });
+  return { ...s, checked: day, events };
+}
+
 const list = nodes(await get(`${APT}/series/__data.json`, true)); const found = [];
 JSON.stringify(list, (k, v) => { if (v && typeof v === 'object' && v.slug && v.endDate >= day) found.push(v.slug); return v; });
 const jobs = [...[...new Set(found)].map((id) => [id, () => apt(id)]), ...aspt.map((a) => [a.id, () => asptOne(a)])];
@@ -86,6 +103,8 @@ const jobs = [...[...new Set(found)].map((id) => [id, () => apt(id)]), ...aspt.m
 const open = new Set([...(await get(QPC).catch(() => '')).matchAll(/series\/(qpc-[a-z]+-\d{4})"/g)].map((m) => m[1]));
 for (const s of manual.filter((x) => x.tour === 'QPC')) if (old.series.find((x) => x.id === s.id)?.events.length ? s.end < day || open.has(s.id) : open.has(s.id)) jobs.push([s.id, async () => (s.end < day && old.series.find((x) => x.id === s.id)?.events.length ? inflate(old.series.find((x) => x.id === s.id)) : qpc(s))]);
 const inflate = (s) => ({ ...s, events: s.events.map(({ s: i, ...e }) => (i === undefined ? e : { ...e, levels: old.levels[i] })) });
+// APL도 끝난 시리즈는 한 번 받은 것을 계속 쓴다.
+for (const s of apls) { const p = old.series.find((x) => x.id === s.id); jobs.push([s.id, async () => (s.end < day && p?.events.length ? inflate(p) : apl(s))]); }
 const got = []; let failed = 0;
 for (const [id, run] of jobs) {
   try {
